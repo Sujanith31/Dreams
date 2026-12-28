@@ -151,11 +151,15 @@ function spoon(s,stamp,small,p){
     previous=row
   }
 }
+// The editor and the mesh use the same physical patch, even after a resize.
+export function markArea(item,form=mould(item,forms[item.id])){
+  const [,,span,height]=form?.band||form?.disc||[0,0,74*item.d/158,11.5*item.width/36]
+  return {span,height}
+}
 export function createGeometry(item,design,small=false,customStamp=null){
   if(!item.measure)item=model({...design,item:products.findIndex(p=>p.id===item.id)})
   const s=new Surface(),form=mould(item,forms[item.id])
-  const [,,span,h]=form?.band||form?.disc||[0,0,74*item.d/158,11.5*item.width/36]
-  const stamp=small===true||!design.brand.trim()?null:customStamp||makeStamp(design,span,h)
+  const stamp=small===true||!design.brand.trim()?null:customStamp||makeStamp(design,markArea(item,form))
   if(item.id==='spoon')spoon(s,stamp,small,item)
   else{
     revolve(s,item,form,stamp,small)

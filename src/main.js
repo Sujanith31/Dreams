@@ -1,6 +1,8 @@
 import {normaliseDesign,modelId,values,model,preset,maxRelief,fields} from './dimensions.js'
 import {icon} from './icons.js'
 import {products,defaults,shades,faces,specRows} from './products.js'
+import {markArea} from './geometry.js'
+import {letterFields,letterLayout} from './relief.js'
 import {studio} from './viewer.js'
 const $=s=>document.querySelector(s)
 const esc=s=>String(s).replace(/[&<>"']/g,v=>'&#'+v.charCodeAt(0)+';')
@@ -51,15 +53,30 @@ function setRange(el){
  el.style.setProperty('--pct',100*progress+'%')
  el.setAttribute('aria-valuetext',el.value+' mm')
 }
-function createControls(){
- const id=modelId(design)
- $('#controls').innerHTML=fields[id].map(({label,key,min,max,step})=>{
-   const limits=' min="'+min+'" max="'+max+'" step="'+step+'"'
-   const title=label+' in millimetres, '+min+' to '+max
-   return '<div class="measure"><label for="num-'+key+'">'+label+'</label>'+
-    '<input type="range" id="range-'+key+'" data-param="'+key+'" aria-label="'+label+' slider"'+limits+'>'+
-    '<div class="input"><input type="number" id="num-'+key+'" data-param="'+key+'" aria-label="'+title+'" title="'+title+'" inputmode="decimal"'+limits+'><span>mm</span></div></div>'
- }).join('')
+function measureControl({label,key,min,max,step}){
+ const limits=' min="'+min+'" step="'+step+'"'+(max?' max="'+max+'"':'')
+ const title=label+' in millimetres'+(max?', '+min+' to '+max:'')
+ return '<div class="measure"><label for="num-'+key+'">'+label+'</label>'+
+   '<input type="range" id="range-'+key+'" data-param="'+key+'" aria-label="'+label+' slider"'+limits+'>'+
+   '<div class="input"><input type="number" id="num-'+key+'" data-param="'+key+'" aria-label="'+title+'" title="'+title+'" inputmode="decimal"'+limits+'><span>mm</span></div></div>'
+}
+$('#letter-controls').innerHTML=letterFields.map(measureControl).join('')
+const lettering=(p,d=design)=>letterLayout(d,markArea(p))
+function updateLetters(p,replace){
+ const empty=!design.brand.trim()
+ const size=lettering(p)
+ for(const {key,label,min} of letterFields){
+   const slider=$('#range-'+key),number=$('#num-'+key)
+   slider.disabled=number.disabled=empty
+   slider.max=number.max=size.max[key]
+   number.title=label+' in millimetres, '+min+' to '+size.max[key]
+   slider.value=empty?min:size[key]
+   setRange(slider)
+   if(replace||number!==document.activeElement)number.value=empty?'':size[key]
+ }
+ $('#auto-fit').disabled=empty||(design.textLength===null&&design.fontSize===null)
+ const limited=letterFields.some(({key})=>design[key]>size.max[key])
+ $('#letter-note').textContent=empty?'Enter a name to adjust lettering':limited?'Fitted to the available space':'Font size sets letter height'
 }
 function updateControls(replace){
  const id=modelId(design)
@@ -80,10 +97,10 @@ function sync(replace=false){
  $('#view').setAttribute('aria-label',p.title+' in 3D. Use arrow keys to rotate, plus or minus to zoom and Home to reset.')
  if(replace){
    $('#brand').value=design.brand
-   createControls()
+   $('#controls').innerHTML=fields[modelId(design)].map(measureControl).join('')
    document.querySelectorAll('.product img')[1].src=viewer.thumbs[activeMaterial==='clear'?'clear':'bottle']
  }
- $('#chars').textContent=design.brand.length+' / 24'
+ $('#chars').textContent=design.brand.length+' / '+$('#brand').maxLength
  const depth=$('#depth')
  depth.max=maxRelief(design.measure,design.relief)
  depth.value=design.depth
@@ -93,7 +110,7 @@ function sync(replace=false){
  for(const [group,id] of [['.products',design.item],['#face',design.face],['#relief',design.relief===1?0:1],['#shade',design.shade],['#material-choice',p.clear?1:0]]){
    $(group).querySelectorAll('button').forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i))
  }
- updateControls(replace);track()
+ updateControls(replace);updateLetters(p,replace);track()
 }
 function rebuildSoon(preview=false){
  if(preview && performance.now()-lastPreview>55){
@@ -104,9 +121,10 @@ function rebuildSoon(preview=false){
 }
 function switchProduct(index,bottle=activeMaterial,loaded=null){
  clearTimeout(timer)
- previous.set(modelId(design),{measure:{...design.measure},depth:design.depth})
+ const {depth,textLength,fontSize}=design
+ previous.set(modelId(design),{measure:{...design.measure},depth,textLength,fontSize})
  if(index===1)activeMaterial=bottle
- const choice={...design,item:index,bottle,measure:{},depth:defaults.depth}
+ const choice={...design,item:index,bottle,measure:{},depth:defaults.depth,textLength:null,fontSize:null}
  Object.assign(design,normaliseDesign(loaded||{...choice,...previous.get(modelId(choice))}))
  sync(true);viewer.set()
  if(innerWidth<960)$('.gallery').scrollIntoView({block:'start'})
@@ -118,20 +136,37 @@ function resizeModel(input){
  if(design.depth<before)notice('Recess limited to '+design.depth.toFixed(1)+' mm for this thickness.')
  sync();rebuildSoon(true)
 }
-$('#controls').addEventListener('input',e=>{
- const field=e.target
- if(!field.dataset.param||!field.validity.valid||!Number.isFinite(field.valueAsNumber))return
- resizeModel({...design.measure,[field.dataset.param]:field.valueAsNumber})
-})
-$('#controls').addEventListener('focusout',e=>{
- const el=e.target,key=el.dataset.param
- if(el.type!=='number'||!key||!(key in design.measure))return
- if(Number.isFinite(el.valueAsNumber)&&el.valueAsNumber!==design.measure[key]){
-   resizeModel({...design.measure,[key]:el.valueAsNumber})
- }
- el.value=design.measure[key]
-})
-$('#controls').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='number')e.target.blur()})
+function resizeLetters(key,value){
+ // Lock both displayed measurements so adjusting one leaves the other alone.
+ const p=item()
+ const {textLength,fontSize}=lettering(p)
+ const size=lettering(p,{...design,textLength,fontSize,[key]:value})
+ design.textLength=size.textLength
+ design.fontSize=size.fontSize
+ sync();rebuildSoon(true)
+}
+$('#auto-fit').onclick=()=>{
+ design.textLength=design.fontSize=null
+ sync();rebuildSoon()
+}
+function bindMeasures(group,current,resize){
+ group.addEventListener('input',e=>{
+   const el=e.target
+   if(!el.dataset.param||el.disabled||!el.validity.valid||!Number.isFinite(el.valueAsNumber))return
+   resize(el.dataset.param,el.valueAsNumber)
+ })
+ group.addEventListener('focusout',e=>{
+   const el=e.target,key=el.dataset.param
+   if(el.type!=='number'||!key||el.disabled)return
+   if(Number.isFinite(el.valueAsNumber)&&el.valueAsNumber!==current()[key]){
+     resize(key,el.valueAsNumber)
+   }
+   el.value=current()[key]
+ })
+ group.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='number')e.target.blur()})
+}
+bindMeasures($('#controls'),()=>design.measure,(key,n)=>resizeModel({...design.measure,[key]:n}))
+bindMeasures($('#letter-controls'),()=>lettering(item()),resizeLetters)
 document.querySelectorAll('[data-panel]').forEach(btn=>btn.onclick=()=>{
  for(const tab of document.querySelectorAll('[data-panel]')){
    tab.setAttribute('aria-pressed',btn===tab)
@@ -165,12 +200,14 @@ function specs(){
  const p=item()
  const note=p.clear?'The silhouette follows the supplied reference photo. These are sample dimensions. Confirm the resin, cap fit and biodegradation conditions with the manufacturer.':
    'Original reference from <a href="'+p.source+'" target="_blank" rel="noopener noreferrer">'+p.supplier+'</a> — '+p.reference+'. Other dimensions and all edits are design estimates. Confirm the mould, material and fit with your factory.'
- open(p.title+' dimensions','<p>'+p.size+' · '+(p.modified?'Custom model':'Sample model')+'</p><table>'+specRows(p,design).map(([name,value])=>'<tr><th>'+name+'</th><td>'+value+' mm</td></tr>').join('')+'</table><p>Brand position · '+p.mark+'</p><p class="muted">'+note+'</p><button class="primary" data-action="editSize">Edit dimensions</button>')
+ open(p.title+' dimensions','<p>'+p.size+' · '+(p.modified?'Custom model':'Sample model')+'</p><table>'+specRows(p,design,lettering(p)).map(([name,value])=>'<tr><th>'+name+'</th><td>'+value+' mm</td></tr>').join('')+'</table><p>Brand position · '+p.mark+'</p><p class="muted">'+note+'</p><button class="primary" data-action="editSize">Edit dimensions</button>')
 }
 function list(){
  const rows=saved.map((d,i)=>{
   const p=model(d)
-  return '<div class="saved-row"><button data-load="'+i+'"><img alt="" src="'+viewer.thumbs[p.id]+'"><span><strong>'+p.title+'</strong><small>'+esc(d.brand||'Unbranded')+' · '+p.finish+'</small><small>'+p.size+' · '+p.wall+' mm thick</small><small>'+faces[d.face]+' · '+(d.relief>0?'Embossed':'Debossed')+' · '+d.depth.toFixed(1)+' mm</small></span></button><button data-delete="'+i+'" aria-label="Remove design">'+icon('trash')+'</button></div>'
+  const size=lettering(p,d)
+  const mark=d.brand.trim()?'<small>'+faces[d.face]+' · '+size.textLength+' × '+size.fontSize+' mm · '+(d.relief>0?'Embossed':'Debossed')+' '+d.depth.toFixed(1)+' mm</small>':''
+  return '<div class="saved-row"><button data-load="'+i+'"><img alt="" src="'+viewer.thumbs[p.id]+'"><span><strong>'+p.title+'</strong><small>'+esc(d.brand||'Unbranded')+' · '+p.finish+'</small><small>'+p.size+' · '+p.wall+' mm thick</small>'+mark+'</span></button><button data-delete="'+i+'" aria-label="Remove design">'+icon('trash')+'</button></div>'
  }).join('')
  open('Saved designs',rows?'<p>Select a design to edit it. Designs are saved in this browser.</p>'+rows:'<p>Use the bookmark next to “Request a quote” to save a design in this browser.</p><button class="primary" data-action="close">Back to studio</button>')
 }
@@ -180,7 +217,7 @@ function quote(){
  open('Request a quote','<p>Prepare a request to share with your supplier. Download or copy it, then send it using your preferred channel.</p><div class="summary"><img src="'+viewer.snapshot()+'" alt=""><span><strong>'+p.title+'</strong><small>'+p.size+'</small><small>'+esc(design.brand||'Unbranded')+' · '+p.finish+'</small></span></div><form><label for="company">Business name</label><input class="text-in" id="company" maxlength="100" required placeholder="Your business"><label for="qty">Quantity</label><input class="text-in" id="qty" required type="number" step="1" min="1" placeholder="Number of pieces"><label for="city">Delivery location</label><input class="text-in" id="city" maxlength="120" placeholder="City and postal code"><div class="actions"><button type="submit" class="primary">Download request</button><button type="submit" class="outline" value="copy">Copy text</button></div><div id="result" role="status"></div></form>')
  $('form').onsubmit=async e=>{
   e.preventDefault()
-  const text=['Request for quotation','Business — '+$('#company').value.trim(),'Delivery — '+($('#city').value.trim()||'To be agreed'),'Quantity — '+$('#qty').value+' pieces','',p.title+' · '+p.size,p.material+' · '+p.finish,...(p.clear?['Please propose a clear biodegradable bottle resin and supply evidence covering disposal conditions, timeframe and certification.']:[]),design.brand.trim()?'Brand name — '+design.brand+'\n'+faces[design.face]+' · '+(design.relief>0?'Embossed':'Debossed')+' on '+p.mark.toLowerCase():'Unbranded','', 'Sample dimensions for review',...specRows(p,design).map(([k,v])=>k+' — '+v+' mm'),'','Please confirm feasible dimensions, tooling costs, unit price, minimum order, sample availability and delivery time.'].join('\n')
+  const text=['Request for quotation','Business — '+$('#company').value.trim(),'Delivery — '+($('#city').value.trim()||'To be agreed'),'Quantity — '+$('#qty').value+' pieces','',p.title+' · '+p.size,p.material+' · '+p.finish,...(p.clear?['Please propose a clear biodegradable bottle resin and supply evidence covering disposal conditions, timeframe and certification.']:[]),design.brand.trim()?'Brand name — '+design.brand+'\n'+faces[design.face]+' · '+(design.relief>0?'Embossed':'Debossed')+' on '+p.mark.toLowerCase():'Unbranded','', 'Sample dimensions for review',...specRows(p,design,lettering(p)).map(([k,v])=>k+' — '+v+' mm'),'','Please confirm feasible dimensions, tooling costs, unit price, minimum order, sample availability and delivery time.'].join('\n')
   const out=$('#result')
   if(e.submitter?.value==='copy'){
    try{await navigator.clipboard.writeText(text);out.textContent='Copied. Paste the request into your supplier message.'}
@@ -203,7 +240,7 @@ const actions={
  },studio(){dialog.close();window.scrollTo(0,0)},close(){dialog.close()},specs,saved:list,quote,
  menu(){open('Caneform','<div class="links"><button data-action="studio">Product Studio</button><button data-action="material">Materials</button><button data-action="guide">How It Works</button></div>')},
  material(){open('Materials','<h3>Clear PET-style bottle</h3><p>The clear design shows the proposed finish and silver closure. Biodegradability is a sourcing requirement. Confirm the resin and disposal conditions with the supplier.</p><h3>Sugarcane bagasse</h3><p>Bagasse is the fibrous residue left after sugarcane is pressed for juice. Manufacturers pulp the fibres, form them in a mould, then press and dry them to shape the product.</p><h3>Finish and colour</h3><p>Flecks, grain and shade can vary between batches. These four finishes are visual samples. Ask your factory for a physical sample to confirm colour, lining and suitability for your use.</p><button class="primary" data-action="specs">View product specs</button>')},
- guide(){open('How it works','<h3>Choose a product</h3><p>Choose a product below the viewer. For bottles, select Bagasse or Clear PET-style. Drag to rotate and pinch or scroll to zoom. Reset restores the starting view.</p><h3>Inspect measurements</h3><p>Tap a point to see its position relative to the base and centre. Tap another to measure the straight line between them. View specs lists the current dimensions.</p><h3>Size &amp; shape</h3><p>Use a preset or set exact measurements in millimetres. The viewer adjusts its zoom to keep the model in frame. Reset size restores the sample dimensions.</p><h3>Try your branding</h3><p>Enter a name, select a typeface, then adjust the impression and shade. Clear the name to preview a plain product.</p><h3>Save or request pricing</h3><p>Bookmark designs in this browser. Use Request a quote to prepare a specification you can send to your supplier.</p>')},
+ guide(){open('How it works','<h3>Choose a product</h3><p>Choose a product below the viewer. For bottles, select Bagasse or Clear PET-style. Drag to rotate and pinch or scroll to zoom. Reset restores the starting view.</p><h3>Inspect measurements</h3><p>Tap a point to see its position relative to the base and centre. Tap another to measure the straight line between them. View specs lists the current dimensions.</p><h3>Size &amp; shape</h3><p>Use a preset or set exact measurements in millimetres. The viewer adjusts its zoom to keep the model in frame. Reset size restores the sample dimensions.</p><h3>Try your branding</h3><p>Enter a name and choose a typeface. Text length sets the width along the surface. Font size sets the visible letter height. Use sliders or type measurements in millimetres. Auto-fit restores the natural proportions for the current product. Clear the name for a plain product.</p><h3>Save or request pricing</h3><p>Bookmark designs in this browser. Use Request a quote to prepare a specification you can send to your supplier.</p>')},
  impression(){open('Moulded lettering','<h3>Embossed</h3><p>Letters stand above the surrounding surface.</p><h3>Debossed</h3><p>Letters press into the surface.</p><p>Both are formed in the product surface. Recess depth is limited to 75% of the selected thickness, rounded down to 0.1 mm for this preview. Confirm tooling limits and wall thickness with the manufacturer.</p>')},
  save(){
    const i=savedIndex()

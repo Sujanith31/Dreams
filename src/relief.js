@@ -1,22 +1,55 @@
 import {families} from './products.js'
+
+// Text length follows the centre line of the marking band. Font size is
+// the height of the visible glyphs, including ascenders and descenders.
+export const letterFields=[
+  {key:'textLength',label:'Text length',min:1,step:.1},
+  {key:'fontSize',label:'Font size',min:.5,step:.1}
+]
+let measuring
+function measureInk(design){
+  measuring??=document.createElement('canvas').getContext('2d')
+  const font='bold 140px '+families[design.face]
+  measuring.font=font
+  const m=measuring.measureText(design.brand.trim())
+  const width=m.actualBoundingBoxLeft+m.actualBoundingBoxRight||m.width||1
+  const height=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||140
+  return {font,width,height,x:(m.actualBoundingBoxLeft||0)-width/2,y:(m.actualBoundingBoxAscent||0)-height/2}
+}
+
+export function letterLayout(design,{span,height},ink=measureInk(design)){
+  // Leave room for the bevel and a little extra travel beyond auto-fit.
+  const max={textLength:Math.floor(span*9.4)/10,fontSize:Math.floor(height*8.8)/10}
+  const scale=Math.min(.86*span/ink.width,.68*height/ink.height)
+  const auto={textLength:ink.width*scale,fontSize:ink.height*scale}
+  const layout={max}
+  for(const {key,min} of letterFields){
+    const mm=Number.isFinite(design[key])?design[key]:auto[key]
+    layout[key]=Math.max(min,Math.min(max[key],Math.round(mm*10)/10))
+  }
+  return layout
+}
+
 // The canvas is a temporary height field. No image or lettering is mapped onto the product.
-export function makeStamp(design,span,height){
+export function makeStamp(design,area){
   const brand=design.brand.trim()
   if(!brand)return null
+  const {span,height}=area
+  const ink=measureInk(design)
+  const {textLength,fontSize}=letterLayout(design,area,ink)
   const canvas=document.createElement('canvas')
   const W=canvas.width=900, H=canvas.height=Math.ceil(height/span*W)
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
   ctx.fillStyle='#fff'
-  ctx.font='bold 140px '+families[design.face]
-  const m=ctx.measureText(brand)
-  const scale=Math.min((W-55)/Math.max(m.width,1),H*.68/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||140))
+  ctx.font=ink.font
   ctx.translate(W/2,H/2)
-  ctx.scale(scale,scale)
-  ctx.fillText(brand,-m.width/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)
+  ctx.scale(W*textLength/(span*ink.width),H*fontSize/(height*ink.height))
+  ctx.fillText(brand,ink.x,ink.y)
   const pixels=ctx.getImageData(0,0,W,H).data
   const alpha=new Float32Array(W*H), temp=new Float32Array(W*H)
   for(let i=0;i<alpha.length;i++)alpha[i]=pixels[4*i+3]/255
-  const bevel=Math.max(2,Math.min(5,Math.round(.22*W/span)))
+  const edge=Math.min(.22,.035*fontSize,.045*textLength/brand.length)
+  const bevel=Math.max(1,Math.min(5,Math.round(edge*W/span)))
   function blur(r){
     const n=2*r+1
     for(let j=0;j<H;j++){

@@ -173,7 +173,7 @@ dialog small{display:block;font-size:.875rem;color:var(--soft);line-height:1.6}.
 .custom{justify-content:flex-start;gap:clamp(14px,2.1vh,24px)}
 .custom .intro{padding-bottom:0;border-bottom:0}
 .custom .actions{margin-top:auto}
-.editor,#controls{display:flex;flex-direction:column;gap:inherit}
+.editor,#controls,#letter-controls{display:flex;flex-direction:column;gap:inherit}
 .editor{flex:1;justify-content:space-evenly;gap:clamp(14px,2.1vh,24px)}
 .editor-tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);flex-shrink:0}
 .editor-tabs button{font-size:.94rem;padding:0 2px 10px;color:var(--soft);border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -190,9 +190,12 @@ dialog small{display:block;font-size:.875rem;color:var(--soft);line-height:1.6}.
 .measure input[type=number]{padding:0 4px 0 8px;font-variant-numeric:tabular-nums;height:40px;font-size:.96rem}
 .measure input[type=range]{margin-top:4px}
 .measure .input:has(:invalid){border-color:#b34c32}
-.measure-footer{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:.84rem}
-.measure-footer button{color:var(--brown);font-weight:550;gap:6px;font-size:.88rem}
-.measure-footer svg{width:16px;height:16px}
+.measure-footer,.letter-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--soft);font-size:.84rem}
+.measure-footer button,.letter-footer button{color:var(--brown);font-weight:550;gap:6px;font-size:.88rem;white-space:nowrap}
+.measure-footer svg,.letter-footer svg{width:16px;height:16px}
+#letter-controls:has(:disabled){opacity:.55}
+#letter-controls input:disabled{cursor:default}
+#auto-fit:enabled:hover{text-decoration:underline;text-underline-offset:3px}
 @media(min-width:961px){
  .gallery{position:sticky;align-self:start;top:18px;height:clamp(550px,calc(100svh - var(--head) - 2 * var(--vpad)),1050px)}
  .stage{min-height:0}

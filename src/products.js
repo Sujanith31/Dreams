@@ -29,8 +29,15 @@ export const shades=[
 ]
 export const faces=['Serif','Sans','Mono']
 export const families=['Georgia, "Times New Roman", serif','Arial, sans-serif','"Courier New", monospace']
-export const defaults={item:0, brand:'Bean & Co.', face:0, relief:-1, depth:0.8, shade:0}
-export const specRows=(item,design)=>[...item.profile,[design.relief===1?'Emboss height':'Deboss depth',design.brand.trim()?design.depth:0]]
+export const defaults={item:0, brand:'Bean & Co.', face:0, textLength:null, fontSize:null, relief:-1, depth:0.8, shade:0}
+export function specRows(item,design,letters){
+ const rows=[...item.profile]
+ if(design.brand.trim()&&letters){
+   rows.push(['Text length',letters.textLength],['Font size (letter height)',letters.fontSize])
+ }
+ rows.push([design.relief===1?'Emboss height':'Deboss depth',design.brand.trim()?design.depth:0])
+ return rows
+}
 export function feature(item,point){
  const {x,y,z}=point,r=Math.hypot(x,z)
  if(item.id==='spoon')return x < -25*item.d/158?'Scoop':'Handle'

@@ -24,6 +24,16 @@ Choose Size & shape to change the dimensions with small, standard or large prese
 
 Custom dimensions follow the model into saved designs and quote text. Capacity labels only appear for the original stock dimensions. Saved bottles from the first version retain their bagasse material.
 
+## Lettering
+
+Under Branding, enter up to 48 characters. Use the sliders or enter dimensions in millimetres.
+
+- Text length controls the width of the complete name along the surface at the centre of the impression.
+- Font size controls the visible height of the letters, including ascenders and descenders.
+- Impression depth controls how far the letters project or recede.
+
+Editing length or height preserves the other measurement. Auto-fit restores the proportions of the selected typeface. Each product and bottle material remembers its own settings. Resizing a product can temporarily limit the lettering to the available space. The specs and quote show the dimensions used in the preview. Very small letters and long names may lose detail at the preview resolution. Confirm legibility on a physical sample.
+
 ## Product data
 
 - src/products.js holds sample measurements, supplier links, shade values and the default configuration.

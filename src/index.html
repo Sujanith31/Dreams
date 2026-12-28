@@ -63,10 +63,17 @@
   <div class="editor" id="branding">
   <div class="field name">
    <label for="brand">Brand name</label>
-   <div class="input"><input type="text" autocomplete="off" spellcheck="false" maxlength="24" id="brand" value="Bean &amp; Co." placeholder="Enter a name"><span id="chars"></span></div>
+   <div class="input"><input type="text" autocomplete="off" spellcheck="false" maxlength="48" id="brand" value="Bean &amp; Co." placeholder="Enter a name"><span id="chars"></span></div>
   </div>
   <div class="field"><div class="label" id="type-label">Typeface</div>
    <div class="segments" id="face" role="group" aria-labelledby="type-label"><button class="serif">Serif</button><button class="sans">Sans</button><button class="mono">Mono</button></div>
+  </div>
+  <div class="field" role="group" aria-label="Lettering dimensions">
+   <div id="letter-controls"></div>
+   <div class="letter-footer">
+    <span id="letter-note">Font size sets letter height</span>
+    <button id="auto-fit" title="Restore natural proportions and fit the name to this product"><i data-i="reset"></i>Auto-fit</button>
+   </div>
   </div>
   <div class="field"><div class="label" id="impression-label">Impression <button data-action="impression" aria-label="About impressions"><i data-i="info"></i></button></div>
    <div class="segments" id="relief" role="group" aria-labelledby="impression-label"><button><i data-i="up"></i>Embossed</button><button><i data-i="down"></i>Debossed</button></div>
