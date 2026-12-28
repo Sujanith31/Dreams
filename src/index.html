@@ -63,15 +63,24 @@
   <div class="editor" id="branding">
   <div class="field name">
    <label for="brand">Brand name</label>
-   <div class="input"><input type="text" autocomplete="off" spellcheck="false" maxlength="48" id="brand" value="Bean &amp; Co." placeholder="Enter a name"><span id="chars"></span></div>
+   <div class="input"><input type="text" autocomplete="off" spellcheck="false" id="brand" value="Bean &amp; Co." placeholder="Enter a name"><span id="chars"></span></div>
   </div>
   <div class="field"><div class="label" id="type-label">Typeface</div>
    <div class="segments" id="face" role="group" aria-labelledby="type-label"><button class="serif">Serif</button><button class="sans">Sans</button><button class="mono">Mono</button></div>
   </div>
   <div class="field" role="group" aria-label="Lettering dimensions">
+   <div id="wrap-field" class="field" hidden>
+    <div class="label" id="wrap-label">Text wrap <output id="coverage" for="range-textLength"></output></div>
+    <div class="segments" id="wrap-options" role="group" aria-labelledby="wrap-label">
+     <button data-wrap="0" hidden>Straight</button>
+     <button data-wrap="90">90°</button><button data-wrap="180">180°</button>
+     <button data-wrap="270">270°</button><button data-wrap="360">Full 360°</button>
+    </div>
+   </div>
    <div id="letter-controls"></div>
    <div class="letter-footer">
     <span id="letter-note">Font size sets letter height</span>
+    <button id="turn" data-action="turn" title="Rotate the preview one quarter turn"><i data-i="orbit"></i>Turn 90°</button>
     <button id="auto-fit" title="Restore natural proportions and fit the name to this product"><i data-i="reset"></i>Auto-fit</button>
    </div>
   </div>

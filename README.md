@@ -26,7 +26,11 @@ Custom dimensions follow the model into saved designs and quote text. Capacity l
 
 ## Lettering
 
-Under Branding, enter up to 48 characters. Use the sliders or enter dimensions in millimetres.
+Under Branding, enter the inscription and use the sliders or enter dimensions in millimetres. There is no character limit. Longer inscriptions may need a larger product or a taller font for legibility.
+
+Choose **Full 360°** to run a single continuous inscription around a cup, bowl or either bottle. The other presets cover 90°, 180° and 270°. You can also set any intermediate length along the surface. Drag the model or use **Turn 90°** to check each side. On plates and lids, the angle presets put the inscription in a circle on the flat panel. Choose Straight to return to the centre. The spoon uses straight lettering along the handle.
+
+Arc length is measured at the centre of the lettering band. A full wrap uses one complete circumference, including a small space between the first and last letters. Preset angles follow changes to the product diameter. The full-length slider position also selects a full wrap. The impression is part of the mesh all the way around.
 
 - Text length controls the width of the complete name along the surface at the centre of the impression.
 - Font size controls the visible height of the letters, including ascenders and descenders.

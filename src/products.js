@@ -29,7 +29,13 @@ export const shades=[
 ]
 export const faces=['Serif','Sans','Mono']
 export const families=['Georgia, "Times New Roman", serif','Arial, sans-serif','"Courier New", monospace']
-export const defaults={item:0, brand:'Bean & Co.', face:0, textLength:null, fontSize:null, relief:-1, depth:0.8, shade:0}
+export const defaults={item:0, brand:'Bean & Co.', face:0, textLength:null, fontSize:null, wrapDegrees:null, circular:false, relief:-1, depth:0.8, shade:0}
+export function markDescription(item,design,letters){
+ if(!design.brand.trim())return 'Unbranded'
+ if(!letters.degrees)return item.mark
+ const position=design.circular?'Circular text on '+item.mark.toLowerCase():item.clear?'Lower wall':'Outer wall'
+ return position+' · '+letters.degrees+'° wrap'
+}
 export function specRows(item,design,letters){
  const rows=[...item.profile]
  if(design.brand.trim()&&letters){

@@ -43,7 +43,11 @@ export function normaliseDesign(input){
   const d={...defaults,...input}
   if(!Number.isInteger(d.item)||!products[d.item])d.item=0
   d.bottle=d.bottle==='clear'&&d.item===1?'clear':'fibre'
-  d.measure=values(modelId(d),d.measure)
+  const id=modelId(d)
+  d.circular=(id==='plate'||id==='lid')&&d.circular===true
+  const canWrap=d.circular||['cup','bottle','clear','bowl'].includes(id)
+  if(!canWrap||![90,180,270,360].includes(d.wrapDegrees))d.wrapDegrees=null
+  d.measure=values(id,d.measure)
   d.depth=Math.max(.1,Math.min(maxRelief(d.measure,d.relief),Number(d.depth)||.1))
   return d
 }

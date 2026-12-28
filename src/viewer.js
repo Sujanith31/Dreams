@@ -221,7 +221,8 @@ export function studio(design,icon){
      else if(stage.classList.contains('full'))expand()
    }
  })
- const actions={clear(){clear();dimensions()},reset:home,plus:()=>magnify(1.24),minus:()=>magnify(1/1.24),expand}
+ const actions={clear(){clear();dimensions()},reset:home,plus:()=>magnify(1.24),minus:()=>magnify(1/1.24),expand,
+   turn(){clear();yaw+=Math.PI/2;requestDraw()}}
  // Each selector image is a small render of its actual product mesh.
  const thumbs={}
  function thumbnails(){

@@ -195,7 +195,19 @@ dialog small{display:block;font-size:.875rem;color:var(--soft);line-height:1.6}.
 .measure-footer svg,.letter-footer svg{width:16px;height:16px}
 #letter-controls:has(:disabled){opacity:.55}
 #letter-controls input:disabled{cursor:default}
-#auto-fit:enabled:hover{text-decoration:underline;text-underline-offset:3px}
+#coverage{margin-left:auto;font-size:.8rem;white-space:nowrap}
+#wrap-options{gap:5px}
+#wrap-options button{font-size:.85rem;height:36px;border-radius:9px;white-space:nowrap}
+#wrap-options [data-wrap="360"]{flex:1.55}
+#wrap-options [data-wrap="0"]{flex:1.35}
+.letter-footer button:enabled:hover{text-decoration:underline;text-underline-offset:3px}
+.letter-footer{flex-wrap:wrap}
+#letter-note{flex:1;min-width:105px;font-size:.8rem}
+@media(max-width:400px){
+ #wrap-options button{font-size:.78rem}
+ #wrap-options{gap:3px}
+ .letter-footer button{font-size:.8rem;gap:4px}
+}
 @media(min-width:961px){
  .gallery{position:sticky;align-self:start;top:18px;height:clamp(550px,calc(100svh - var(--head) - 2 * var(--vpad)),1050px)}
  .stage{min-height:0}

@@ -44,14 +44,18 @@ class Surface{
 function revolve(s,item,form,stamp,small,cap=false){
   const draft=small==='draft'
   const path=cap?form.cap:form.path, band=cap?null:form.band
-  const steps=draft?(form.disc?192:112):small?96:cap?384:form.disc?640:192
+  const ring=stamp?.ring
+  const steps=ring?(draft?384:1280):draft?(form.disc?192:112):small?96:cap?384:form.disc?640:192
   const angles=[]
   for(let i=0;i<steps;i++)angles.push((i/steps-.5)*tau)
   if(band&&stamp){
-    const half=band[2]/(2*band[4])
+    const half=Math.min(Math.PI,(stamp.span||band[2])/(2*band[4]))
     const m=angles.filter(t=>Math.abs(t)>half)
-    const samples=draft?175:480
-    for(let i=0;i<=samples;i++)m.push(-half+2*half*i/samples)
+    const samples=Math.max(draft?176:480,4*Math.ceil((draft?480:1536)*half/(4*Math.PI)))
+    // At 360° the first and last columns are the same line. Surface.connect
+    // closes the loop, so only emit the first one to keep normals continuous.
+    for(let i=0;i<samples;i++)m.push(-half+2*half*i/samples)
+    if(half<Math.PI)m.push(half)
     angles.splice(0,angles.length,...m.sort((a,b)=>a-b))
   }
   let prev,previousSlot
@@ -113,13 +117,14 @@ function revolve(s,item,form,stamp,small,cap=false){
     s.connect(loops[0],loops[1])
   }
   if(!form.disc)return
-  const [radius,y,span,h]=form.disc, N=draft?82:small?4:stamp?250:8
+  const [radius,y]=form.disc, N=draft?82:small?4:stamp?250:8
   for(let j=1;j<=N;j++){
-    const r=radius*(1-j/N), row=[]
+    // For circular type, the inner disc is flat and only needs a centre fan.
+    const r=ring?(j===N?0:radius-form.disc[3]*1.06*j/N):radius*(1-j/N), row=[]
     for(const phi of angles){
       const x=r*Math.sin(phi),z=r*Math.cos(phi)
-      const [delta,shade]=stamp?stamp(x,-z):[0,1]
-      row.push(s.add(x,y+delta,z,shade*(.935+.065*(j/N))))
+      const [delta,shade]=ring?stamp(Math.atan2(x,-z)*ring,r-ring):stamp?stamp(x,-z):[0,1]
+      row.push(s.add(x,y+delta,z,shade*(1-.065*r/radius)))
     }
     s.connect(prev,row);prev=row
   }
@@ -154,7 +159,7 @@ function spoon(s,stamp,small,p){
 // The editor and the mesh use the same physical patch, even after a resize.
 export function markArea(item,form=mould(item,forms[item.id])){
   const [,,span,height]=form?.band||form?.disc||[0,0,74*item.d/158,11.5*item.width/36]
-  return {span,height}
+  return {span,height,sideRadius:form?.band?.[4],ringRadius:form?.disc?form.disc[0]-.54*height:undefined}
 }
 export function createGeometry(item,design,small=false,customStamp=null){
   if(!item.measure)item=model({...design,item:products.findIndex(p=>p.id===item.id)})
