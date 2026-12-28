@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfaf6">
 <title>Caneform — 3D Product Studio</title>
-<meta name="description" content="Explore moulded sugarcane fibre tableware in 3D. Try a raised or recessed brand name and inspect product dimensions.">
+<meta name="description" content="Size and brand clear bottles and moulded sugarcane tableware in 3D. Try a raised or recessed brand name and inspect product dimensions.">
 <link rel="icon" href="./mark.svg">
 <link rel="stylesheet" href="./styles.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
 <header>
- <a class="logo" href="./" aria-label="Caneform home"><img src="./mark.svg" alt="">Caneform</a>
- <nav aria-label="Main"><button aria-current="page" data-action="studio">Product Studio</button><button data-action="material">About Bagasse</button><button data-action="guide">How It Works</button></nav>
+ <a class="logo" href="#" aria-label="Caneform home"><img src="./mark.svg" alt="">Caneform</a>
+ <nav aria-label="Main"><button aria-current="page" data-action="studio">Product Studio</button><button data-action="material">Materials</button><button data-action="guide">How It Works</button></nav>
  <div class="header-right"><button class="saved" data-action="saved"><i data-i="bookmark"></i><span>Saved designs</span><b id="count">0</b></button>
  <button class="plain mobile-nav" aria-label="Open menu" data-action="menu"><i data-i="menu"></i></button></div>
 </header>
@@ -44,12 +44,24 @@
  </div>
  <section class="custom">
   <div class="intro">
-   <div class="eyebrow"><i data-i="leaf"></i> Sugarcane bagasse</div>
+   <div class="eyebrow"><i data-i="leaf"></i> <span id="material-label">Sugarcane bagasse</span></div>
    <h1 id="title">Coffee Cup</h1>
    <div class="details"><span id="size">12 oz · 355 ml</span><span class="sep"></span><button data-action="specs">View specs<i data-i="specs"></i></button></div>
   </div>
+  <button type="button" id="return-preview" aria-label="Back to 3D viewer" data-action="preview" hidden><canvas width="500" height="320"></canvas></button>
+  <div id="bottle-options" class="field" hidden>
+   <div class="label">Bottle material</div>
+   <div id="material-choice" class="segments" role="group" aria-label="Bottle material">
+    <button data-bottle="fibre"><span class="fibre-dot"></span>Bagasse</button>
+    <button data-bottle="clear"><span class="clear-dot"></span>Clear PET-style</button>
+   </div>
+  </div>
+  <div class="editor-tabs" role="group" aria-label="Customise product">
+    <button data-panel="branding" aria-pressed="true">Branding</button>
+    <button data-panel="sizing" aria-pressed="false"><i data-i="ruler"></i>Size &amp; shape</button>
+  </div>
+  <div class="editor" id="branding">
   <div class="field name">
-   <button type="button" id="return-preview" aria-label="Back to 3D viewer" data-action="preview" hidden><canvas width="500" height="320"></canvas></button>
    <label for="brand">Brand name</label>
    <div class="input"><input type="text" autocomplete="off" spellcheck="false" maxlength="24" id="brand" value="Bean &amp; Co." placeholder="Enter a name"><span id="chars"></span></div>
   </div>
@@ -61,10 +73,21 @@
   </div>
   <div class="field depth">
    <label for="depth">Impression depth <output id="value" for="depth"></output></label>
-   <input type="range" min="0.2" max="1.2" step="0.1" value="0.8" id="depth">
+   <input type="range" min="0.1" max="1.2" step="0.1" value="0.8" id="depth">
   </div>
-  <div class="field"><div class="label" id="shade-label">Material shade <span id="shade-name"></span></div>
+  <div id="shade-field" class="field"><div class="label" id="shade-label">Material shade <span id="shade-name"></span></div>
    <div class="swatches" id="shade" role="group" aria-labelledby="shade-label"></div>
+  </div>
+  <div id="clear-note" hidden>Clear finish with a silver cap. Ask your supplier to confirm the resin and biodegradation conditions.</div>
+  </div>
+  <div class="editor" id="sizing" hidden>
+    <div class="segments" id="presets" role="group" aria-label="Sample sizes">
+      <button data-scale="0.8">Small</button>
+      <button data-scale="1">Standard</button>
+      <button data-scale="1.2">Large</button>
+    </div>
+    <div id="controls"></div>
+    <div class="measure-footer"><span>Preview in millimetres</span><button data-scale="1"><i data-i="reset"></i>Reset size</button></div>
   </div>
   <div class="actions">
     <button class="primary" data-action="quote"><i data-i="file"></i>Request a quote</button>

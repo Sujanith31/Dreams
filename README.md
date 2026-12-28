@@ -1,6 +1,6 @@
 # Caneform
 
-A browser-local product configurator for six moulded fibre prototypes. Units are millimetres. None of these models is a production drawing.
+A browser-local product configurator for six product categories, including bagasse and clear PET-style bottle variants. Units are millimetres. None of these models is a production drawing.
 
 ## Run and build
 
@@ -16,10 +16,21 @@ npm run dev
 
 Visit http://127.0.0.1:4317/ for development. Restart the development server after source edits. Use `npm run build` to generate the dist directory. Serve the contents of dist from a static web host with JavaScript MIME support. The multi-file build uses ES modules and needs HTTP or HTTPS.
 
+## Custom dimensions
+
+Open Bottle to choose Bagasse or Clear PET-style. The clear variant starts at 68 mm diameter and 246 mm overall height, with a 21 mm neck and a 0.6 mm wall. These are visual estimates from the reference photograph. The clear material is a design concept. Ask the supplier to document the resin and conditions for biodegradation before making any environmental claim.
+
+Choose Size & shape to change the dimensions with small, standard or large presets, sliders or numeric inputs. Measurements and branding depth are in millimetres. The editor limits inward relief to 75% of the nominal thickness, rounded down to a tenth of a millimetre. The mark and local surfaces may affect the finished dimensions. This is a preview constraint, not a manufacturing specification.
+
+Custom dimensions follow the model into saved designs and quote text. Capacity labels only appear for the original stock dimensions. Saved bottles from the first version retain their bagasse material.
+
 ## Product data
 
 - src/products.js holds sample measurements, supplier links, shade values and the default configuration.
-- src/geometry.js defines lathe profiles, the sip aperture and spoon sections. Update the profiles as well as the catalogue when replacing sample measurements. The 3D mesh is the source for point measurements.
+- src/dimensions.js defines editable limits and derives the displayed dimensions for each model.
+- src/profiles.js defines the cross sections of the vessels, including the tapered neck, internal cavity and closure.
+- src/clear.js generates the clear wall and silver cap reflections for both renderers.
+- src/geometry.js defines the sip aperture, plate and spoon sections. Update the profiles as well as the catalogue when replacing sample measurements. The 3D mesh is the source for point measurements.
 - src/relief.js rasterizes the brand into a temporary height field. src/geometry.js displaces vertices and recomputes normals for each impression. The letters are part of the surface. Rendering does not require a decal.
 - src/pulp.js generates the fibre texture and lighting. WebGL 2 is preferred. A software fallback draws the same geometry with simpler shading.
 - src/viewer.js handles the camera, projected dimensions, pointer input and ray casting. Axes are relative to the centre of the model at the base plane. Y is vertical. Two points measure a straight segment through space, independent of zoom.
@@ -27,6 +38,6 @@ Visit http://127.0.0.1:4317/ for development. Restart the development server aft
 
 ## Before quoting production
 
-The cup, spoon, lid, plate and bowl use supplier reference sizes. The bottle uses a 500 ml product reference with estimated dimensions. Capacity labels are nominal and are not computed from enclosed volumes. The remaining geometry, wall profiles, closure design, shades, font sizes and relief depths are visual estimates. Check tolerances, lining, material performance and tooling with a manufacturer. The 90 mm lid and cup have not been fit-tested.
+The cup, spoon, lid, plate and bowl use supplier reference sizes. The fibre bottle uses a 500 ml product reference with estimated dimensions. Capacity labels are nominal and are not computed from enclosed volumes. The remaining geometry, wall profiles, closure design, shades, font sizes and relief depths are visual estimates. Check tolerances, lining, material performance and tooling with a manufacturer. The 90 mm lid and cup have not been fit-tested.
 
 Designs stay in local browser storage. The quote form creates text for the buyer to send and does not transmit data or contact factories. No real brand, email address or factory account is configured.

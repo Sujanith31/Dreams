@@ -1,3 +1,4 @@
+import {clearMaterial} from './clear.js'
 import * as T from 'three'
 import {shades} from './products.js'
 
@@ -84,7 +85,7 @@ export function makeRenderer(canvas){
   texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=4
   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
     uniforms:{pulp:{value:texture},tint:{value:new T.Vector3()},cap:{value:300}}})
-  let gl
+  let gl,crystal
   try{
     const opts={alpha:true,antialias:true,preserveDrawingBuffer:true}
     const context=canvas.getContext('webgl2',opts)
@@ -93,7 +94,14 @@ export function makeRenderer(canvas){
   return {
     mat,gl:!!gl,tile,
     draw(scene,camera,mesh,index,id,width,height,ratio){
-      const [r,g,b]=shades[index].rgb,cap=id==='bottle'?189.99:300
+      const [r,g,b]=shades[index].rgb
+      const data=mesh.geometry.userData,cap=data.cap
+      if(data.clear&&!crystal)crystal=clearMaterial()
+      mesh.material=data.clear?crystal.material:mat
+      if(data.clear){
+        const u=crystal.material.uniforms
+        u.cap.value=cap;u.wall.value=data.wall;u.floorDepth.value=data.floor
+      }
       camera.updateMatrixWorld()
       width=Math.round(width*ratio);height=Math.round(height*ratio)
       if(gl){
@@ -102,12 +110,12 @@ export function makeRenderer(canvas){
         mat.uniforms.cap.value=cap;gl.render(scene,camera)
       }else{
         canvas.width=width;canvas.height=height
-        software(canvas,camera,mesh.geometry,[r,g,b],cap,image)
+        software(canvas,camera,mesh.geometry,[r,g,b],cap,image,data.clear?crystal.colour:null)
       }
     }
   }
 }
-function software(canvas,camera,geo,tint,cap,grain){
+function software(canvas,camera,geo,tint,cap,grain,colour){
   const W=canvas.width,H=canvas.height,ctx=canvas.getContext('2d')
   const pixels=ctx.createImageData(W,H),out=pixels.data,depth=new Float32Array(W*H).fill(-Infinity)
   const mat=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
@@ -115,11 +123,13 @@ function software(canvas,camera,geo,tint,cap,grain){
   const v=new T.Vector3(),n=new T.Vector3()
   const {position,normal,cavity}=geo.attributes,indices=geo.index.array
   const xyz=new Float32Array(position.count*4)
+  const rgba=colour?new Float32Array(position.count*4):null
   for(let i=0;i<position.count;i++){
     v.fromBufferAttribute(position,i).applyMatrix4(mat)
     n.fromBufferAttribute(normal,i).applyMatrix3(norm)
     const k=i*4
     xyz[k]=(1+v.x)*W/2;xyz[k+1]=(1-v.y)*H/2;xyz[k+2]=-v.z
+    if(colour){colour(rgba,k,n,position.getY(i),cavity.getX(i),geo.userData);continue}
     let d=Math.max(0,Math.min(1,((-.83*n.x+.82*n.y+.55*n.z)/1.29+.3)/1.26))
     xyz[k+3]=(.66+.56*d*d*(3-2*d)+.08*(1-Math.abs(n.z))**3)*cavity.getX(i)*(position.getY(i)>cap?.72:1)
   }
@@ -136,6 +146,10 @@ function software(canvas,camera,geo,tint,cap,grain){
       const k=py*W+px,z=w*xyz[a+2]+u*xyz[b+2]+h*xyz[c+2]
       if(z<=depth[k])continue
       depth[k]=z
+      if(colour){
+        for(let j=0;j<4;j++)out[k*4+j]=w*rgba[a+j]+u*rgba[b+j]+h*rgba[c+j]
+        continue
+      }
       const light=w*xyz[a+3]+u*xyz[b+3]+h*xyz[c+3]
       const gr=grain[4*((py%1024)*1024+px%1024)]
       const j=k*4,f=light*(1+(gr-128)/360)

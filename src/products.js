@@ -33,9 +33,12 @@ export const defaults={item:0, brand:'Bean & Co.', face:0, relief:-1, depth:0.8,
 export const specRows=(item,design)=>[...item.profile,[design.relief===1?'Emboss height':'Deboss depth',design.brand.trim()?design.depth:0]]
 export function feature(item,point){
  const {x,y,z}=point,r=Math.hypot(x,z)
- if(item.id==='spoon')return x < -25?'Scoop':'Handle'
- if(item.id==='lid')return y<6?'Rim':r<26?'Top panel':'Crown'
- if(item.id==='plate')return r>99?'Rim':r>74?'Slope':'Centre'
- if(item.id==='bottle')return y>190?'Cap':y>174?'Neck':y>140?'Shoulder':y<7?'Base':'Body'
+ if(item.id==='spoon')return x < -25*item.d/158?'Scoop':'Handle'
+ if(item.id==='lid')return y<6?'Rim':r<26*item.d/90?'Top panel':'Crown'
+ if(item.id==='plate')return r>99*item.d/230?'Rim':r>74*item.d/230?'Slope':'Centre'
+ if(item.isBottle){
+   const cap=item.h-(item.clear?17:21)
+   return y>=cap?'Cap':y>cap*.9?'Neck':y>cap*(item.clear?.29:.72)?'Shoulder':y<7?'Base':'Body'
+ }
  return y>item.h-4?'Rim':y<5?'Base':'Wall'
 }

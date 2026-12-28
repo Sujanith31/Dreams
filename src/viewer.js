@@ -1,3 +1,4 @@
+import {model} from './dimensions.js'
 import * as T from 'three'
 import {products,feature,shades} from './products.js'
 import {createGeometry} from './geometry.js'
@@ -19,11 +20,11 @@ export function studio(design,icon){
    camera.left=-cx/s;camera.right=(w-cx)/s;camera.top=cy/s;camera.bottom=(cy-h)/s
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
- function rebuild(){
+ function rebuild(draft=false){
    mesh.geometry.dispose()
-   mesh.geometry=createGeometry(item,design)
+   mesh.geometry=createGeometry(item,design,draft)
  }
- function set(){item=products[design.item];rebuild();home()}
+ function set(){item=model(design);rebuild();home()}
  function home(){
    yaw=item.azimuth||0;angle=item.angle*rad;zoom=1;clear();draw()
  }
@@ -44,11 +45,14 @@ export function studio(design,icon){
      const rim=(item.top||item.d)*sine, base=item.base*sine
      return [Math.max(drop+rim,base-drop),Math.max(drop+base,rim-drop,item.d*sine-drop*.2)]
    }
-   const needY=flat?112:bounds(item.angle*rad).reduce((a,b)=>a+b)
+   const needY=flat?item.d*.51+item.base+item.h*.5:bounds(item.angle*rad).reduce((a,b)=>a+b)
    const [upper,lower]=bounds(angle)
    const availableY=Math.max(100,H-(tiny?177:Math.min(H*.35,202))),availableX=W-(tiny?118:small?243:256)
    const scale=Math.min(availableY/needY,(flat?W-105:availableX)/item.d,(flat?.8:item.h>item.d?.55:.73)*W/item.d)
-   px=scale*zoom
+   // Keep smaller presets visibly smaller while retaining framing for oversized parts.
+   const original=model({...design,measure:{}})
+   const relative=Math.max(item.d/original.d,(flat?item.base:item.h)/(flat?original.base:original.h))
+   px=scale*zoom*clamp(.92*Math.pow(relative,.45),.72,1)
    midX=W/2-(tiny?8:flat?0:22)
    midY=H/2+(upper-lower)*px*.5-(tiny?0:5)
    if(flat)midY=H/2-4
@@ -68,16 +72,16 @@ export function studio(design,icon){
  function shadows(){
    const spoon=item.id==='spoon',s=Math.abs(Math.sin(angle))
    let dx=spoon?item.d*.84:item.base
-   const base=project(new T.Vector3(spoon?-47:0,angle>=0?0:item.h,0))
+   const base=project(new T.Vector3(spoon?-item.d*47/158:0,angle>=0?0:item.h,0))
    const x=base[0],y=base[1],w=px*dx,h=w*s
    function place(selector,cx,cy,width,height,opacity){
      const target=$(selector).style
      target.left=cx+'px';target.top=cy+'px';target.width=width+'px';target.height=height+'px';target.opacity=opacity
    }
    const castLen=(item.h*.72+item.d*.23)*px,visible=angle<0?0:1
-   place('.cast',x+castLen*.58,y-castLen*.045,castLen*1.7+item.d*px,spoon?40:(w*.23+h*1.7),visible*.56)
-   place('.contact',x+w*.06,y,w*(spoon?.53:1.56),spoon?60:h*1.65+w*.12,visible*.75)
-   place('.grounding',x,y+2,w*(spoon?.35:1.24),spoon?46:h*1.36+w*.035,visible*.92)
+   place('.cast',x+castLen*.58,y-castLen*.045,castLen*1.7+item.d*px,spoon?40:(w*.23+h*1.7),visible*(item.clear?.19:.56))
+   place('.contact',x+w*.06,y,w*(spoon?.53:1.56),spoon?60:h*1.65+w*.12,visible*(item.clear?.5:.75))
+   place('.grounding',x,y+2,w*(spoon?.35:1.24),spoon?46:h*1.36+w*.035,visible*(item.clear?.55:.92))
  }
  function dimensions(){
    let body=''
@@ -97,18 +101,19 @@ export function studio(design,icon){
    }
    if(show){
      if(item.id==='spoon'){
-       const P=(x,z)=>project(new T.Vector3(x,12,z))
+       const P=(x,z)=>project(new T.Vector3(x,item.well+item.wall,z))
+       const a=item.d/2,b=item.base/2,scoop=item.d*27/158
        const top=angle>0?-1:1
-       bar(...P(-79,0),...P(79,0),(-18*px*Math.abs(Math.sin(angle))-29),'158 mm')
-       if(Math.abs(Math.sin(angle))>.19)bar(...P(-52,18*top),...P(-52,-18*top),(27*px+23),'36 mm')
+       bar(...P(-a,0),...P(a,0),(-b*px*Math.abs(Math.sin(angle))-29),item.d+' mm')
+       if(Math.abs(Math.sin(angle))>.19)bar(...P(scoop-a,b*top),...P(scoop-a,-b*top),(scoop*px+23),item.base+' mm')
      }else{
        const R=item.d*px/2,B=item.base*px/2,T=(item.top||item.d)*px/2
        const C=Math.abs(Math.cos(angle)),S=Math.abs(Math.sin(angle))
        const top=midY-item.h*px*C/2,base=midY+item.h*px*C/2
        const gap=W<470?22:30
-       const width=item.id==='bottle'?R:T
-       const topY=item.id==='bottle'?top+item.h*px*C*.35:top
-       bar(midX-width,topY,midX+width,topY,Math.min(topY,top-T*S,base-B*S)-gap-topY,'Ø '+(item.id==='bottle'?item.d:item.top||item.d)+' mm')
+       const width=item.isBottle?R:T
+       const topY=item.isBottle?top+item.h*px*C*(item.clear?.73:.36):top
+       bar(midX-width,topY,midX+width,topY,Math.min(topY,top-T*S,base-B*S)-gap-topY,'Ø '+(item.isBottle?item.d:item.top||item.d)+' mm')
        if(C>.22){
          bar(midX-B,base,midX+B,base,Math.max(base+B*S,top+T*S,base+R*S-item.h*px*C*.6)+gap-base,'Ø '+item.base+' mm')
          const edge=midX+R, gapX=W<470?33:W<680?41:55
@@ -121,6 +126,21 @@ export function studio(design,icon){
            }else body+=tag(right,midY,item.h+' mm')
          }
        }
+     }
+   }
+   if(show && $('#sizing')?.hidden===false && !pointers.size && !marks.length && W>580 && zoom<=1.1){
+     const point=item.id==='spoon'?new T.Vector3(item.d*.36,item.h,0):
+       new T.Vector3(-item.d*.39*Math.cos(yaw),item.h*(item.clear?.26:item.id==='plate'?.68:.53),item.d*.39*Math.sin(yaw))
+     const [x,y]=project(point)
+     const sampleRay=new T.Raycaster()
+     sampleRay.setFromCamera(new T.Vector2(2*x/W-1,1-2*y/H),camera)
+     const onObject=sampleRay.intersectObject(mesh,false).length>0
+     const text='Thickness '+item.wall+' mm'
+     const target=Math.max(75,midX-item.d*px*.5-103)
+     const cy=item.id==='spoon'?Math.min(H-63,midY+65):y
+     if(onObject && x>target+69 && cy>84 && cy<H-57){
+       body+=l(x,y,target+55,cy,true)+tag(target,cy,text)
+       body+='<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="#72452b" stroke="#fff" stroke-width="1.4"/>'
      }
    }
    const pts=marks.map(project)
@@ -140,7 +160,7 @@ export function studio(design,icon){
    if(marks.length===2)clear()
    marks.push(p)
    const spoon=item.id==='spoon'
-   const detail=spoon?'From tip '+(p.x+79).toFixed(1)+' mm':'From axis '+Math.hypot(p.x,p.z).toFixed(1)+' mm'
+   const detail=spoon?'From tip '+(p.x+item.d/2).toFixed(1)+' mm':'From axis '+Math.hypot(p.x,p.z).toFixed(1)+' mm'
    const coords='X '+p.x.toFixed(1)+' · Y '+p.y.toFixed(1)+' · Z '+p.z.toFixed(1)+' mm'
    box.innerHTML='<button aria-label="Clear measurement" data-action="clear">'+icon('close')+'</button>'+
     (marks.length===1?'<strong>'+feature(item,p)+' · '+detail+'</strong>'+coords+'<small>Choose another point to measure distance.</small>':
@@ -174,6 +194,7 @@ export function studio(design,icon){
    if(!pointers.has(e.pointerId))return
    pointers.delete(e.pointerId)
    if(!dragged)inspect(e.clientX,e.clientY)
+   else requestDraw()
  }
  canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
  function magnify(f){zoom=clamp(zoom*f,.55,4.5);requestDraw()}
@@ -202,11 +223,14 @@ export function studio(design,icon){
  })
  const actions={clear(){clear();dimensions()},reset:home,plus:()=>magnify(1.24),minus:()=>magnify(1/1.24),expand}
  // Each selector image is a small render of its actual product mesh.
+ const thumbs={}
  function thumbnails(){
    const tile=document.createElement('canvas')
    tile.width=300;tile.height=200
    const ctx=tile.getContext('2d')
-   for(const [i,p] of products.entries()){
+   for(const base of [...products,model({...design,item:1,measure:{},bottle:'clear'})]){
+     const i=base.clear?1:products.indexOf(base)
+     const p=base.clear?base:model({...design,item:i,bottle:'fibre',measure:{}})
      item=p
      const flat=p.id==='spoon'
      const a=flat?1.06:['plate','lid','bowl'].includes(p.id)?.44:.28
@@ -225,7 +249,8 @@ export function studio(design,icon){
      shadow.addColorStop(0,'#69380c5c');shadow.addColorStop(1,'#69380c00')
      ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore()
      ctx.drawImage(canvas,0,0)
-     document.querySelectorAll('.product img')[i].src=tile.toDataURL()
+     thumbs[p.id]=tile.toDataURL()
+     document.querySelectorAll('.product img')[i].src=thumbs[p.id]
    }
    tile.width=tile.height=128
    for(const [i,shade] of shades.entries()){
@@ -238,7 +263,7 @@ export function studio(design,icon){
  }
  thumbnails();set();resize()
  new ResizeObserver(resize).observe(stage)
- return {set,actions,update(){clear();rebuild();requestDraw()},redraw:requestDraw,
+ return {set,thumbs,actions,update(draft=false){clear();item=model(design);rebuild(draft?'draft':false);requestDraw()},redraw:requestDraw,
     snapshot(){
       draw()
       const c=document.createElement('canvas'),ct=c.getContext('2d')
