@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fcfaf6">
+<title>Caneform — 3D Product Studio</title>
+<meta name="description" content="Explore moulded sugarcane fibre tableware in 3D. Try a raised or recessed brand name and inspect product dimensions.">
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<header>
+ <a class="logo" href="./" aria-label="Caneform home"><img src="./mark.svg" alt="">Caneform</a>
+ <nav aria-label="Main"><button aria-current="page" data-action="studio">Product Studio</button><button data-action="material">About Bagasse</button><button data-action="guide">How It Works</button></nav>
+ <div class="header-right"><button class="saved" data-action="saved"><i data-i="bookmark"></i><span>Saved designs</span><b id="count">0</b></button>
+ <button class="plain mobile-nav" aria-label="Open menu" data-action="menu"><i data-i="menu"></i></button></div>
+</header>
+<main>
+ <div class="gallery">
+  <section class="stage" aria-label="3D product viewer">
+   <svg aria-hidden="true" class="leaves" viewBox="0 0 600 500"><g fill="currentColor">
+   <path d="M-169 422Q-20 72 542 -150Q91 55 -169 452"/>
+   <path d="M8 199 Q-18 103 65 -128 Q-45 30 -15 240M31 179 Q96 100 92 -102 Q10 80 31 179M76 128 Q193 45 226 -113 Q94 -26 76 128M144 80 Q290 33 382 -116 Q187 -27 144 80"/>
+   <path d="M-13 243 Q98 251 230 357 Q113 187 -13 243M11 196 Q165 157 358 286 Q179 112 11 196M63 140 Q224 102 468 209 Q223 31 63 140M115 97 Q334 43 535 120 Q326 -19 115 97M191 46 Q429 -22 602 38 Q389 -95 191 46"/>
+   </g></svg>
+   <div class="shadow cast"></div><div class="shadow contact"></div><div class="shadow grounding"></div>
+   <canvas id="view" tabindex="0" aria-label="3D preview. Use arrow keys to rotate, plus or minus to zoom, and Home to reset."></canvas>
+   <svg id="measures" aria-hidden="true"></svg>
+   <button class="dimension float" role="switch" aria-checked="true" id="dimension"><i data-i="ruler"></i>Dimensions<span></span></button>
+   <button class="expand float" data-action="expand" aria-label="Expand viewer" title="Expand viewer"><i data-i="expand"></i></button>
+   <div class="zoom float">
+    <button data-action="plus" title="Zoom in" aria-label="Zoom in"><i data-i="plus"></i></button>
+    <button data-action="minus" title="Zoom out" aria-label="Zoom out"><i data-i="minus"></i></button>
+    <button data-action="reset" title="Reset view" aria-label="Reset view"><i data-i="reset"></i></button>
+   </div>
+   <div id="inspect" hidden></div>
+   <div class="hints">
+    <span><i data-i="orbit"></i>Drag to rotate</span><em></em><span><i data-i="mouse"></i>Scroll to zoom</span><em></em><span><i data-i="click"></i><span class="desktop">Click</span><span class="touch">Tap</span> to inspect</span>
+   </div>
+  </section>
+  <div class="products" role="group" aria-label="Choose a product"></div>
+ </div>
+ <section class="custom">
+  <div class="intro">
+   <div class="eyebrow"><i data-i="leaf"></i> Sugarcane bagasse</div>
+   <h1 id="title">Coffee Cup</h1>
+   <div class="details"><span id="size">12 oz · 355 ml</span><span class="sep"></span><button data-action="specs">View specs<i data-i="specs"></i></button></div>
+  </div>
+  <div class="field name">
+   <button type="button" id="return-preview" aria-label="Back to 3D viewer" data-action="preview" hidden><canvas width="500" height="320"></canvas></button>
+   <label for="brand">Brand name</label>
+   <div class="input"><input type="text" autocomplete="off" spellcheck="false" maxlength="24" id="brand" value="Bean &amp; Co." placeholder="Enter a name"><span id="chars"></span></div>
+  </div>
+  <div class="field"><div class="label" id="type-label">Typeface</div>
+   <div class="segments" id="face" role="group" aria-labelledby="type-label"><button class="serif">Serif</button><button class="sans">Sans</button><button class="mono">Mono</button></div>
+  </div>
+  <div class="field"><div class="label" id="impression-label">Impression <button data-action="impression" aria-label="About impressions"><i data-i="info"></i></button></div>
+   <div class="segments" id="relief" role="group" aria-labelledby="impression-label"><button><i data-i="up"></i>Embossed</button><button><i data-i="down"></i>Debossed</button></div>
+  </div>
+  <div class="field depth">
+   <label for="depth">Impression depth <output id="value" for="depth"></output></label>
+   <input type="range" min="0.2" max="1.2" step="0.1" value="0.8" id="depth">
+  </div>
+  <div class="field"><div class="label" id="shade-label">Material shade <span id="shade-name"></span></div>
+   <div class="swatches" id="shade" role="group" aria-labelledby="shade-label"></div>
+  </div>
+  <div class="actions">
+    <button class="primary" data-action="quote"><i data-i="file"></i>Request a quote</button>
+    <button class="outline" id="save" data-action="save" title="Save design" aria-label="Save design"><i data-i="bookmark"></i></button>
+  </div>
+ </section>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-heading">
+ <button class="close" data-action="close" aria-label="Close"><i data-i="close"></i></button>
+ <div id="content"></div>
+</dialog>
+<div role="status" id="notice"></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
